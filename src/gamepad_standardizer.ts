@@ -390,12 +390,12 @@ export function getDirection(
 				if (valArr) {
 					const [, dir, lr, xy] = valArr;
 					haveTypeSet.add(lr);
-					if (gamepad.buttons[i].pressed) {
-						analogRaw[lr as 'left' | 'right'][xy as 'x' | 'y'] = dir === '-' ? -1 : dir === '+' ? 1 : 0;
-					} else {
-						const v = gamepad.buttons[i].value;
-						analogRaw[lr as 'left' | 'right'][xy as 'x' | 'y'] = dir === '-' ? -v : v;
-					}
+					// Two buttons usually share one axis (`-rightx` on one, `+rightx` on another), so
+					// each one *adds* its half: assigning would let the later, unpressed button reset
+					// the axis to 0 and swallow the earlier one's press.
+					const v = gamepad.buttons[i].pressed ? (dir === '-' ? -1 : dir === '+' ? 1 : 0) : dir === '-' ? -gamepad.buttons[i].value : gamepad.buttons[i].value;
+					const axis = analogRaw[lr as 'left' | 'right'];
+					axis[xy as 'x' | 'y'] = Math.max(-1, Math.min(1, axis[xy as 'x' | 'y'] + v));
 				}
 			}
 		}
