@@ -7,7 +7,7 @@
   "author": "Hocti",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Hocti/gamepad_standardizer.git"
+    "url": "git+https://github.com/Hocti/domgameui-gamepad-standardizer.git"
   },
   "main": "./dist/gamepadStandardizer.mjs",
   "module": "./dist/gamepadStandardizer.mjs",
