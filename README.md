@@ -14,7 +14,7 @@ Gamepad Standardizer is a JavaScript library designed to standardize the gamepad
 Here are the results:
 
 ### ps5 @firefox
-![img](https://github.com/Hocti/domgameui-gamepad-standardizer/blob/main/doc/ps5.png?raw=true)
+![img](https://github.com/Hocti/gamepad_standardizer/blob/main/doc/ps5.png?raw=true)
 - FireFox don't ecognize PS5 controller as a standard mapping, everything became a mash
 - Normally, B0 is the button on the right side, but now it has become the bottom button (X), which is B1.
 - Usually, buttons 12 to 15 are the D-pad, but now buttons 12 and 13 have become the "PS" and "touchpad" buttons.
@@ -22,7 +22,7 @@ Here are the results:
 - The D-pad results are combined into a single number at axis 9.
 
 ### 8bitdo SNES/SFC 30
-![img](https://github.com/Hocti/domgameui-gamepad-standardizer/blob/main/doc/sfc30.png?raw=true)
+![img](https://github.com/Hocti/gamepad_standardizer/blob/main/doc/sfc30.png?raw=true)
 - Physically, it has 8 buttons and a D-pad, but the browser detects 13 buttons and 10 axes, with 5 buttons and 8 axes being non-functional (indicated by blue circles).
 - Also, there are no actual D-pad buttons; the D-pad is registered as 2 axes.
 
@@ -31,7 +31,7 @@ Here are the results:
 After using the Gamepad Standardizer from [my demo](https://hocti-demo.s3.ap-southeast-1.amazonaws.com/gamepad_standardizer/demo/demo.html) , here are the results:
 
 ### PS5 @firefox
-![img](https://github.com/Hocti/domgameui-gamepad-standardizer/blob/main/doc/ps5_ff.png?raw=true)
+![img](https://github.com/Hocti/gamepad_standardizer/blob/main/doc/ps5_ff.png?raw=true)
 - The mapped button index now follows the [W3C standard](https://www.w3.org/TR/gamepad/#remapping), as returned by `getButtonPress` / `getButtonValue`.
 - Unused buttons will return null.
 - Buttons have one name set — the SDL_GameControllerDB standard names, as returned by `getButtonName`. What differs per vendor is the *artwork*, drawn from the `gamepad_fonts` colour webfont via `getButtonGlyphs` / `padFontId`.
@@ -39,13 +39,13 @@ After using the Gamepad Standardizer from [my demo](https://hocti-demo.s3.ap-sou
 - Extra analog values (triggers) are returned by `getExtraAnalog`.
 
 ### 8bitdo SFC30
-![img](https://github.com/Hocti/domgameui-gamepad-standardizer/blob/main/doc/sfc30_after.png?raw=true)
+![img](https://github.com/Hocti/gamepad_standardizer/blob/main/doc/sfc30_after.png?raw=true)
 - `getDirection` now returns one d-pad only, not analog.
 - By using `addPadFontProfile`, I told it to draw this pad with Nintendo glyphs, by providing controller's vender and product code.
 - unused buttons would return null
 
 ### PS5 @ Chrome
-![img](https://github.com/Hocti/domgameui-gamepad-standardizer/blob/main/doc/ps5_chrome.png?raw=true)
+![img](https://github.com/Hocti/gamepad_standardizer/blob/main/doc/ps5_chrome.png?raw=true)
 - Chrome can recognize the PS5 controller as having standard mapping, so all inputs return normally.
 - However, you can still benefit from the D-Pad/Analog result categorization.
 - By running all the gamepads through the Gamepad Standardizer, you eliminate the need to worry about whether the mapping is standard or not.

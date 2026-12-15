@@ -8,11 +8,12 @@
 import {
 	type FontId,
 	type PadSlot,
-	type Direction8,
+	type DpadButton,
 	type DirectionSource,
 	glyphChar,
 	fontFamily,
 	directionGlyphChar,
+	isDpadButton,
 	numpadDirection,
 	COMMON_FONT_FAMILY,
 } from 'gamepad_fonts';
@@ -62,7 +63,7 @@ export function addPadFontProfile(profile: PadFontProfile): void {
 }
 
 /** Standard button index (0..16) -> neutral font slot. */
-const INDEX_TO_SLOT: (PadSlot | null)[] = [
+const INDEX_TO_SLOT: (PadSlot | DpadButton | null)[] = [
 	'a', 'b', 'x', 'y',
 	'lb', 'rb', 'lt', 'rt',
 	'back', 'start', 'ls', 'rs',
@@ -103,27 +104,15 @@ export function padFontFamily(info: GamepadInfo, opts: GlyphOptions = {}): strin
 }
 
 /** Neutral slot for a standard button index, or `null` if the index is unused. */
-export function buttonSlot(index: number): PadSlot | null {
+export function buttonSlot(index: number): PadSlot | DpadButton | null {
 	return INDEX_TO_SLOT[index] ?? null;
 }
-
-/**
- * A direction looks the same on every pad, so the four d-pad buttons come from
- * the common sheet rather than the vendor one — the artwork there actually shows
- * a d-pad with one arm lit, instead of a bare arrow on a vendor-coloured chip.
- */
-const DPAD_SLOT_DIRECTION: Partial<Record<PadSlot, Direction8>> = {
-	up: 'up',
-	down: 'down',
-	left: 'left',
-	right: 'right',
-};
 
 export interface ButtonGlyph {
 	/** Standard button index. */
 	index: number;
 	/** Neutral slot name, or `null` for indices with no glyph. */
-	slot: PadSlot | null;
+	slot: PadSlot | DpadButton | null;
 	/** The character to render, or `null`. */
 	char: string | null;
 	/** CSS font-family to render `char` in. */
@@ -137,21 +126,10 @@ export interface ButtonGlyph {
 export function getButtonGlyphs(info: GamepadInfo, opts: GlyphOptions = {}): ButtonGlyph[] {
 	const family = padFontFamily(info, opts);
 	return INDEX_TO_SLOT.map((slot, index) => {
-		const direction = slot ? DPAD_SLOT_DIRECTION[slot] : undefined;
-		if (direction) {
-			return {
-				index,
-				slot,
-				char: directionGlyphChar('dpad', direction),
-				fontFamily: COMMON_FONT_FAMILY,
-			};
+		if (slot && isDpadButton(slot)) {
+			return { index, slot, char: directionGlyphChar('dpad', slot), fontFamily: COMMON_FONT_FAMILY };
 		}
-		return {
-			index,
-			slot,
-			char: slot ? glyphChar(slot) : null,
-			fontFamily: family,
-		};
+		return { index, slot, char: slot ? glyphChar(slot) : null, fontFamily: family };
 	});
 }
 
@@ -173,7 +151,7 @@ export function directionGlyph(
 
 // Re-export the font runtime so consumers can install fonts without a second import.
 export { installPadFonts, glyphChar, fontFamily, SLOTS, GLYPH_CHAR } from 'gamepad_fonts';
-export type { FontId, PadSlot } from 'gamepad_fonts';
+export type { FontId, PadSlot, DpadButton } from 'gamepad_fonts';
 
 // `installPadFonts` also injects the keyboard and common @font-face rules, so a consumer
 // that mixes pad, keyboard and direction hints (controlwrap) gets them all from one install.
