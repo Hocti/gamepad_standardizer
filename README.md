@@ -1,5 +1,7 @@
 # Gamepad Standardizer
 
+[![npm version](https://img.shields.io/npm/v/gamepad_standardizer.svg?logo=npm)](https://www.npmjs.com/package/gamepad_standardizer)
+
 Gamepad Standardizer is a JavaScript library designed to standardize the gamepad input across different browsers and devices. By referencing the 'SDL_GameControllerDB' dataset, this library enables consistent mapping for gamepads that are marked with non-standard mapping in the HTML5 Gamepad API. This makes it easier to understand and use gamepad inputs such as D-pad, left and right analog sticks, regardless of the underlying hardware.
 
 ## Features
@@ -55,19 +57,14 @@ After using the Gamepad Standardizer from [my demo](https://hocti-demo.s3.ap-sou
 ## Installation
 
 ```bash
-npm install gamepad-standardizer
+npm install gamepad_standardizer
 ```
-or using jsdelivr
-```html
-<script src="https://cdn.jsdelivr.net/npm/gamepad_standardizer/dist/gamepad_standardizer.js"></script>
-<script>
-console.log(gamepad_standardizer)
-</script>
-```
-or
+
+or from jsDelivr, as an ES module:
+
 ```html
 <script type="module">
-import * as gamepad_standardizer from "https://cdn.jsdelivr.net/npm/gamepad_standardizer/dist/gamepad_standardizer.esm.js";
+import * as gamepad_standardizer from "https://cdn.jsdelivr.net/npm/gamepad_standardizer@3/+esm";
 console.log(gamepad_standardizer)
 </script>
 ```

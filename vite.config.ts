@@ -2,7 +2,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import basicSsl from '@vitejs/plugin-basic-ssl';
-import dts from 'vite-plugin-dts';
 import { vitestBase } from '@mono/configs/vitest.base';
 import repo from "./package.json" with { type: 'json' };
 
@@ -38,13 +37,7 @@ export default defineConfig(({ command, mode }) => {
 
   if (command === 'build') {
     return {
-      plugins: [
-        dts({
-          include: ['src/**/*.ts'],
-          rollupTypes: true
-        }),
-        copyDb()
-      ],
+      plugins: [copyDb()],
       build: {
         lib: {
           entry: 'src/index.ts',

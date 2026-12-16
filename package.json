@@ -11,12 +11,12 @@
   },
   "main": "./dist/gamepadStandardizer.mjs",
   "module": "./dist/gamepadStandardizer.mjs",
-  "types": "./dist/gamepadStandardizer.d.ts",
+  "types": "./dist/types/index.d.ts",
   "unpkg": "./dist/gamepadStandardizer.js",
   "jsdelivr": "./dist/gamepadStandardizer.js",
   "exports": {
     ".": {
-      "types": "./dist/gamepadStandardizer.d.ts",
+      "types": "./dist/types/index.d.ts",
       "development": "./src/index.ts",
       "import": "./dist/gamepadStandardizer.mjs"
     },
@@ -38,7 +38,7 @@
   "readme": "README.md",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && tsc -p tsconfig.build.json",
     "preview": "vite preview",
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
@@ -50,13 +50,22 @@
   },
   "devDependencies": {
     "@mono/configs": "workspace:*",
-    "@typescript/typescript6": "^6.0.2",
     "@vitejs/plugin-basic-ssl": "latest",
     "happy-dom": "^20.11.1",
     "tsx": "^4.23.1",
     "typescript": "latest",
     "vite": "latest",
-    "vite-plugin-dts": "latest",
     "vitest": "^4.1.10"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/types/index.d.ts",
+        "import": "./dist/gamepadStandardizer.mjs"
+      },
+      "./local_override.txt": "./dist/db/local_override.txt",
+      "./db/*.json": "./dist/db/*.json"
+    }
   }
 }
