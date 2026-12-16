@@ -1,24 +1,32 @@
 import { GamepadInfo } from './types';
 import { parseSDLText } from './sdlParse';
 
-const DEFAULT_URL = 'https://raw.githubusercontent.com/gabomdq/SDL_GameControllerDB/master/gamecontrollerdb.txt';
-const DEFAULT_CACHE_KEY = 'gamepad_standardizer:sdldb:v1';
+/** This repository's own `src/db/`: the SDL DB already split by platform and parsed. */
+const PLATFORM_DB_URL = 'https://raw.githubusercontent.com/Hocti/gamepad_standardizer/main/src/db/';
+const PLATFORM_CACHE_KEY = 'gamepad_standardizer:platformdb:v1';
+const SDL_CACHE_KEY = 'gamepad_standardizer:sdldb:v1';
 
 export type DBConfig =
-	| { mode: 'bundled' }
-	| { mode: 'fetch'; url?: string; cacheKey?: string | false } // default url = GitHub raw, cache 落 localStorage
-	| { mode: 'custom'; text: string };
+	| { mode: 'fetch'; url?: string; cacheKey?: string | false }
+	| { mode: 'custom'; text: string }
+	| { mode: 'loader'; load: (platform: string) => Promise<GamepadInfo[]> };
 
-let config: DBConfig = { mode: 'fetch' }; // default 保持而家行為（fetch），但加咗 cache
+let config: DBConfig = { mode: 'fetch' };
 let loaded: GamepadInfo[] | undefined;
 let loading: Promise<GamepadInfo[]> | undefined;
 
 /**
  * Choose where the SDL controller DB comes from. Resets any cached load so the
  * next {@link ensureDB} re-loads from the new source.
- * - `bundled`: use the per-platform JSON shipped inside the package (no network).
- * - `fetch`: download the SDL text (default GitHub raw), cache to localStorage.
+ * - `fetch` (default): download the current platform's JSON from GitHub, cached in localStorage.
+ *   With `url`, download that SDL text file instead.
  * - `custom`: parse a caller-supplied SDL text blob.
+ * - `loader`: the caller supplies the entries, e.g. an offline app importing the
+ *   `gamepad_standardizer/db/<platform>.json` files it ships with. `platform` is
+ *   {@link currentPlatform}'s answer.
+ *
+ * The package never imports those JSON files itself: a bundler would then ship every platform's
+ * copy in every app.
  */
 export function configureDB(cfg: DBConfig): void {
 	config = cfg;
@@ -49,47 +57,48 @@ export function currentPlatform(): string {
 	return '';
 }
 
-// Static loader map — vite library mode 對 variable dynamic import 支援有限，用明確 map 最穩陣。
-const bundledLoaders: Record<string, () => Promise<{ default: unknown }>> = {
-	Windows: () => import('./db/windows.json'),
-	'Mac OS X': () => import('./db/macos.json'),
-	Linux: () => import('./db/linux.json'),
-	Android: () => import('./db/android.json'),
-	iOS: () => import('./db/ios.json'),
+const PLATFORM_FILES: Record<string, string> = {
+	Windows: 'windows.json',
+	'Mac OS X': 'macos.json',
+	Linux: 'linux.json',
+	Android: 'android.json',
+	iOS: 'ios.json',
 };
 
-async function load(): Promise<GamepadInfo[]> {
-	const platform = currentPlatform();
-
-	if (config.mode === 'custom') {
-		return parseSDLText(config.text, platform || undefined);
-	}
-
-	if (config.mode === 'bundled') {
-		const loader = bundledLoaders[platform] ?? bundledLoaders['Windows'];
-		const mod = await loader();
-		return mod.default as GamepadInfo[];
-	}
-
-	// fetch mode
-	const cacheKey = config.cacheKey === false ? null : (config.cacheKey ?? DEFAULT_CACHE_KEY);
+async function fetchText(url: string, cacheKey: string | null): Promise<string> {
 	if (cacheKey) {
 		try {
 			const cached = localStorage.getItem(cacheKey);
-			if (cached) return parseSDLText(cached, platform || undefined);
+			if (cached) return cached;
 		} catch {
-			/* private mode 等，忽略 */
+			/* storage is blocked in some private modes */
 		}
 	}
-	const text = await (await fetch(config.url ?? DEFAULT_URL)).text();
+	const response = await fetch(url);
+	if (!response.ok) throw new Error(`[gamepad_standardizer] ${url} answered ${response.status}`);
+	const text = await response.text();
 	if (cacheKey) {
 		try {
 			localStorage.setItem(cacheKey, text);
 		} catch {
-			/* quota，忽略 */
+			/* over quota: the next visit downloads it again */
 		}
 	}
-	return parseSDLText(text, platform || undefined);
+	return text;
+}
+
+async function load(): Promise<GamepadInfo[]> {
+	const platform = currentPlatform();
+	if (config.mode === 'custom') return parseSDLText(config.text, platform || undefined);
+	if (config.mode === 'loader') return config.load(platform);
+
+	if (config.url) {
+		const cacheKey = config.cacheKey === false ? null : (config.cacheKey ?? SDL_CACHE_KEY);
+		return parseSDLText(await fetchText(config.url, cacheKey), platform || undefined);
+	}
+	const file = PLATFORM_FILES[platform] ?? PLATFORM_FILES.Windows;
+	const cacheKey = config.cacheKey === false ? null : `${config.cacheKey ?? PLATFORM_CACHE_KEY}:${file}`;
+	return JSON.parse(await fetchText(PLATFORM_DB_URL + file, cacheKey)) as GamepadInfo[];
 }
 
 /**
@@ -98,10 +107,13 @@ async function load(): Promise<GamepadInfo[]> {
  *
  * IMPORTANT (lazy contract): this must only be triggered when a **non-standard**
  * controller is encountered. Standard / xinput controllers must never cause a DB
- * load (neither bundled import nor network fetch). See getGamepadInfo.
+ * load. See getGamepadInfo.
  */
 export async function ensureDB(): Promise<GamepadInfo[]> {
 	if (loaded) return loaded;
-	if (!loading) loading = load().then((r) => (loaded = r));
+	// A failed download is forgotten, so the next non-standard pad tries again.
+	loading ??= load()
+		.then((r) => (loaded = r))
+		.finally(() => (loading = undefined));
 	return loading;
 }

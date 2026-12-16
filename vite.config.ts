@@ -1,24 +1,23 @@
 /// <reference types="vitest/config" />
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 import dts from 'vite-plugin-dts';
 import { vitestBase } from '@mono/configs/vitest.base';
 import repo from "./package.json" with { type: 'json' };
 
-// Ship src/db/local_override.txt to dist/db/local_override.txt, byte-for-byte and un-hashed.
+// Ship src/db/ to dist/db/, byte-for-byte and un-hashed. The per-platform JSON files are exports
+// an offline app imports for itself; the library never does (see dbSource.ts).
 // localOverride.ts fetches it at `new URL('db/local_override.txt', import.meta.url)`, which
 // resolves next to whichever entry is in use — src/ in the "development" condition, dist/ when
 // built — so the path shape has to match on both sides. The name must stay stable for users
 // who edit the file in place, which is why this is a plain copy and not an asset import.
-const copyLocalOverrideTxt = (): Plugin => ({
-  name: 'copy-local-override-txt',
+const copyDb = (): Plugin => ({
+  name: 'copy-db',
   generateBundle() {
-    this.emitFile({
-      type: 'asset',
-      fileName: 'db/local_override.txt',
-      source: readFileSync('src/db/local_override.txt', 'utf8')
-    });
+    for (const file of readdirSync('src/db')) {
+      this.emitFile({ type: 'asset', fileName: `db/${file}`, source: readFileSync(`src/db/${file}`, 'utf8') });
+    }
   }
 });
 
@@ -44,7 +43,7 @@ export default defineConfig(({ command, mode }) => {
           include: ['src/**/*.ts'],
           rollupTypes: true
         }),
-        copyLocalOverrideTxt()
+        copyDb()
       ],
       build: {
         lib: {

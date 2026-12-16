@@ -83,14 +83,17 @@ with `configureDB`:
 ```javascript
 import { configureDB } from 'gamepad_standardizer';
 
-// Default (no call needed): fetch from GitHub raw, cached in localStorage.
+// Default (no call needed): fetch the current platform's JSON from GitHub, cached in localStorage.
 configureDB({ mode: 'fetch' });
 
-// Fetch from your own mirror, optionally disable the cache:
+// Fetch an SDL text file from your own mirror, optionally disable the cache:
 configureDB({ mode: 'fetch', url: './gamecontrollerdb.txt', cacheKey: false });
 
-// No runtime network request — use the per-platform DB bundled inside the package:
-configureDB({ mode: 'bundled' });
+// No network (an offline or desktop app): import the per-platform files you want to ship.
+configureDB({
+	mode: 'loader',
+	load: async () => (await import('gamepad_standardizer/db/windows.json')).default,
+});
 
 // Provide your own SDL text directly:
 configureDB({ mode: 'custom', text: mySDLText });
@@ -158,7 +161,7 @@ console.log(buttonPresses);
 
 ## API Reference
 
-- `configureDB(config)`: Choose the SDL DB source — `{ mode: 'fetch' | 'bundled' | 'custom', … }` (see Usage above). Preferred over `SDLDB_setLink`.
+- `configureDB(config)`: Choose the SDL DB source — `{ mode: 'fetch' | 'custom' | 'loader', … }` (see Usage above). Preferred over `SDLDB_setLink`.
 - `configureLocalOverrides({ urls?, includeDefault? })`: Replace the per-device override `.txt` list.
 - `addLocalOverrideUrl(url: string)`: Add one more override `.txt` path; loaded last, so it wins.
 - `addLocalOverrides(text: string)`: Add overrides as inline text, in the same format.

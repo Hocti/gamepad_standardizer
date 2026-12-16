@@ -187,7 +187,12 @@ export async function getGamepadInfo(gamepad: Gamepad): Promise<GamepadInfo> {
 			if (override) return { ...override, originInfo };
 
 			// Lazy: only non-standard controllers reach here → DB loads on demand.
-			const db = gamepadDB.length ? [...(await ensureDB()), ...gamepadDB] : await ensureDB();
+			// Offline, or GitHub is unreachable: the pad still works, with numbered buttons.
+			const sdl = await ensureDB().catch((err) => {
+				console.warn('[gamepad_standardizer] controller DB not loaded', err);
+				return [];
+			});
+			const db = [...sdl, ...gamepadDB];
 			for (let info of extraGamepadDB) {
 				if (info.vendor === baseInfo.vendor && info.product === baseInfo.product) {
 					//} && info.platform===OS && info.browser===BROWSER){
